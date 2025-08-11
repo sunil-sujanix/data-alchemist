@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridColDef, GridRowsProp } from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridRowsProp, GridCellEditStopReasons } from '@mui/x-data-grid';
 
 type Props = {
   title: string;
@@ -28,22 +28,29 @@ export default function DataGridEditor({
         rows={rows as GridRowsProp}
         columns={columns}
         getRowId={getId}
-        // Use commit event which provides id, field, value
-        onCellEditCommit={(params) => {
-          const { id, field, value } = params;
-          const idx = rows.findIndex((r) => getId(r) === id);
-          if (idx >= 0) {
-            const updated = [...rows];
-            updated[idx] = { ...updated[idx], [field]: value };
-            setRows(updated);
-            onAfterEdit?.(updated);
+        onCellEditStop={(params, evt) => {
+          if (
+            params.reason === GridCellEditStopReasons.enterKeyDown ||
+            params.reason === GridCellEditStopReasons.cellFocusOut
+          ) {
+            const { id, field } = params;
+            const idx = rows.findIndex((r) => getId(r) === id);
+            if (idx >= 0) {
+              // Safely derive the new value across MUI v7 event shapes
+              const next =
+                (params as any)?.value ??
+                (evt as any)?.target?.value ??
+                (params as any)?.formattedValue ??
+                rows[idx][field];
+
+              const updated = [...rows];
+              updated[idx] = { ...updated[idx], [field]: next };
+              setRows(updated);
+              onAfterEdit?.(updated);
+            }
           }
         }}
-        getCellClassName={(params) => {
-          const key = `${params.id}:${params.field}`;
-          if (errorCells?.has(key)) return 'error-cell';
-          return '';
-        }}
+        getCellClassName={(p) => (errorCells?.has(`${p.id}:${p.field}`) ? 'error-cell' : '')}
       />
 
       <style jsx global>{`
