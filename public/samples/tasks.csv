@@ -1,0 +1,4 @@
+TaskID,TaskName,Category,Duration,RequiredSkills,PreferredPhases,MaxConcurrent
+T1,Data Cleanup,DataOps,1,python,1-3,2
+T2,ETL Pipeline,DataOps,2,backend|devops,[2,4,5],1
+T3,UI Revamp,Product,2,frontend|ux,3-5,2
